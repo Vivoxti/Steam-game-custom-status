@@ -17,6 +17,7 @@ _Compact main window for Steam status, rename, and quick actions._
 - **Useful launch actions** — supports `Launch via Steam` and desktop shortcuts via `steam://rungameid/...`
 - **Compact rename UX** — manual naming stays primary, with offline + online suggestions when available
 - **Nintendo Switch → Steam** — optionally shows the game you are playing on Switch / Switch 2 as your Steam status
+- **Start with Windows** — optional tray-menu toggle that starts the app straight into the tray at sign-in
 
 ## Nintendo Switch status (optional)
 
@@ -46,6 +47,7 @@ If the app is not registered yet, it can open Steam to the add-game flow and als
 - After rename, the app can restart Steam safely when immediate apply is possible.
 - Only the published executable path should be added to Steam; debug builds or copies from other folders will not match. When updating, replace the exe in the same folder so the Steam shortcut keeps working.
 - Single-instance behavior prefers the Steam-launched instance when needed.
+- **Start with Windows** (tray menu) launches the exe directly into the tray, not through Steam, so Steam shows no custom status until you launch it from Steam. That is enough for the Switch feature, which starts the game shortcuts through Steam itself.
 
 ## Build and publish
 

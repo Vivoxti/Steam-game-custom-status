@@ -53,7 +53,8 @@ This keeps the instance actually launched by Steam preferred when applicable.
 
 - The app is a `WinExe` and does not rely on `StartupUri`.
 - `NotifyIcon` is used for tray integration.
-- The tray menu contains `Open`, `Nintendo Switch…`, `Exit`, context-dependent Steam actions, and a disabled Switch status line while the Switch feature is enabled.
+- The tray menu contains `Open`, `Nintendo Switch…`, `Start with Windows`, `Exit`, context-dependent Steam actions, and a disabled Switch status line while the Switch feature is enabled.
+- `Start with Windows` toggles the per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value `SteamGameCustomStatus` = quoted current exe path. Autostart intentionally starts the exe directly into the tray (not via `steam://rungameid`), so no custom Steam status is shown until a Steam launch; the Switch feature does not need a Steam-launched tray app. On every primary start, an existing entry whose exe no longer exists is repointed to the current exe; an entry for another existing copy is left alone.
 - The tray icon mirrors Steam activity: white while active, gray while inactive, red (`Assets/IconSwitch.ico`) while the Switch presence status is Playing; red takes precedence.
 - When the current executable is registered in Steam, the tray can expose `Rename`, `Create Desktop Shortcut`, and optionally `Launch via Steam`.
 - Double-clicking the tray icon opens the control window.
@@ -222,6 +223,7 @@ Release verification checklist:
 - verify tray-first startup still opens no main window initially
 - verify closing the main window still hides to tray instead of exiting
 - verify tray icon mirroring remains gray while inactive, white while active, and red while a Switch title is shown
+- verify `Start with Windows` toggles the Run entry and the app starts into the tray after sign-in
 - verify Nintendo sign-in with the bot account, friend selection, and that a played Switch title appears in Steam (first title restarts Steam once)
 - verify the registered/missing Steam states still render correctly in the main window
 - verify rename still creates `shortcuts.vdf.bak` and keeps manual free-text naming intact
@@ -242,6 +244,7 @@ Release verification checklist:
 - `Workflows/OpenSteamAddGameWorkflow.cs` — opening Steam to add a non-Steam game
 - `Infrastructure/SingleInstanceCoordinator.cs` — single-instance rules and instance priority handling
 - `Infrastructure/LaunchContextDetector.cs` — detecting whether the app was launched through Steam or normally
+- `Infrastructure/WindowsAutostart.cs` — `HKCU\...\Run` start-with-Windows entry
 - `Properties/AssemblyInfo.cs` — WPF theme assembly metadata
 - `Nintendo/NxapiBridge.cs` — bridge extraction, CLI calls, JSON models
 - `Nintendo/NintendoPresenceMonitor.cs` — long-running `watch` process with restart/backoff
@@ -270,7 +273,7 @@ Release verification checklist:
 
 - The app only works with the non-Steam entry whose `Exe` exactly matches the current executable path.
 - Starting the executable directly outside Steam does not provide the intended Steam running-status behavior.
-- Windows autostart is not implemented.
+- Windows autostart only starts the tray app; it never launches through Steam.
 - The tray interaction currently relies on `ContextMenuStrip`, not a custom WPF tray menu.
 - Steam activity detection depends on Steam exposing the expected `RunningAppID` registry value or on the app being started through Steam.
 - The Switch feature is unofficial: it depends on nxapi and its third-party token service and can break when Nintendo updates the NSO app. Nintendo sign-in is limited to 4 attempts per hour, and Switch status lags by the poll interval (1–5 minutes).
@@ -289,5 +292,5 @@ Release verification checklist:
 
 - Add explicit selection if multiple Steam shortcut candidates ever need to be supported.
 - Display the current `AppName`, `appid`, and `rungameid` more explicitly in the UI.
-- Add Windows autostart if the product direction requires it (settings persistence now exists for the Switch feature in `nintendo.json`).
+- Optionally let autostart launch through Steam for users who want the custom status permanently.
 

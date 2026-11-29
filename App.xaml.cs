@@ -27,6 +27,7 @@ public partial class App : Wpf.Application
     private Forms.ToolStripMenuItem? _launchViaSteamMenuItem;
     private Forms.ToolStripSeparator? _actionsSeparator;
     private Forms.ToolStripMenuItem? _switchStatusMenuItem;
+    private Forms.ToolStripMenuItem? _autostartMenuItem;
     private MainWindow? _mainWindow;
     private SingleInstanceCoordinator? _singleInstanceCoordinator;
     private SwitchPresenceController? _switchPresenceController;
@@ -72,6 +73,7 @@ public partial class App : Wpf.Application
             return;
         }
 
+        WindowsAutostart.RepairPathIfMoved();
         InitializeTrayIcon();
         InitializeSwitchPresence();
     }
@@ -154,7 +156,12 @@ public partial class App : Wpf.Application
         contextMenu.Items.Add(_renameMenuItem);
         contextMenu.Items.Add(_createDesktopShortcutMenuItem);
         contextMenu.Items.Add(_launchViaSteamMenuItem);
+        _autostartMenuItem = new Forms.ToolStripMenuItem(
+            "Start with Windows",
+            null,
+            (_, _) => ToggleWindowsAutostart());
         contextMenu.Items.Add(_actionsSeparator);
+        contextMenu.Items.Add(_autostartMenuItem);
         contextMenu.Items.Add("Exit", null, (_, _) => ExitApplication());
         contextMenu.Opening += (_, _) => RefreshTrayMenuState();
 
@@ -246,9 +253,11 @@ public partial class App : Wpf.Application
         return shortcutInfoResult is { Success: true, ShortcutInfo: not null } && shortcutInfoResult.ShortcutInfo.AppId == appId;
     }
 
-    private void ShowTrayNotification(string message)
+    private void ShowTrayNotification(string message) => ShowTrayNotification("Nintendo Switch", message);
+
+    private void ShowTrayNotification(string title, string message)
     {
-        _notifyIcon?.ShowBalloonTip(5000, "Nintendo Switch", message, Forms.ToolTipIcon.None);
+        _notifyIcon?.ShowBalloonTip(5000, title, message, Forms.ToolTipIcon.None);
     }
 
     private void RunNintendoSetupWorkflow()
@@ -335,7 +344,25 @@ public partial class App : Wpf.Application
             _actionsSeparator.Visible = isRegistered;
         }
 
+        if (_autostartMenuItem is not null)
+        {
+            _autostartMenuItem.Checked = WindowsAutostart.IsEnabled();
+        }
+
         RefreshTrayVisualState(isRegistered);
+    }
+
+    private void ToggleWindowsAutostart()
+    {
+        var enable = !WindowsAutostart.IsEnabled();
+        if (!WindowsAutostart.SetEnabled(enable))
+        {
+            ShowTrayNotification("Steam Game Custom Status", enable
+                ? "Could not enable start with Windows."
+                : "Could not disable start with Windows.");
+        }
+
+        RefreshTrayMenuState();
     }
 
     internal bool ShouldShowLaunchViaSteamAction(bool isRegistered)
