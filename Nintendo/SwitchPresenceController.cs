@@ -201,7 +201,8 @@ internal sealed class SwitchPresenceController : IDisposable
 
         if (Status.Kind is SwitchPresenceStatusKind.Connecting or SwitchPresenceStatusKind.Error)
         {
-            SetStatus(SwitchPresenceStatusKind.Error, DescribeError(errorCode, message) + " Retrying…");
+            var text = DescribeError(errorCode, message);
+            SetStatus(SwitchPresenceStatusKind.Error, errorCode == "client_outdated" ? text : text + " Retrying…");
         }
     }
 
@@ -522,6 +523,8 @@ internal sealed class SwitchPresenceController : IDisposable
             "friend_not_found" => "The watched account is not on the bot account's friend list.",
             "bridge_missing" => "This build does not include the Nintendo bridge.",
             "network" => "Network error while contacting Nintendo.",
+            "client_outdated" => "Nintendo no longer accepts the app version used by nxapi. Waiting for an nxapi update; checking again every 6 hours.",
+            "rate_limited" => "Too many Nintendo sign-in attempts. Waiting before trying again.",
             _ => string.IsNullOrWhiteSpace(message) ? "Nintendo bridge error." : message
         };
     }

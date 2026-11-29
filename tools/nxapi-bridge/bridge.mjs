@@ -45,6 +45,7 @@ const REDIRECT_PREFIX = 'npf' + ZNCA_CLIENT_ID + '://auth';
 const DEFAULT_INTERVAL = 120;
 const MIN_INTERVAL = 30;
 const MAX_BACKOFF = 15 * 60;
+const OUTDATED_RETRY = 6 * 60 * 60;   // after `client_outdated` (Nintendo "Upgrade required")
 
 // ---------------------------------------------------------------------------------------------
 // Output helpers
@@ -98,6 +99,11 @@ function classifyError(err) {
     }
     if (err instanceof CoralErrorResponse && [CoralStatus.NSA_NOT_LINKED, CoralStatus.ACCOUNT_DISABLED, CoralStatus.MEMBERSHIP_REQUIRED].includes(err.status)) {
         return { code: 'auth_failed', message: describe(err), fatal: true };
+    }
+    if (err instanceof CoralErrorResponse && err.status === CoralStatus.UPGRADE_REQUIRED) {
+        // Nintendo no longer accepts the NSO app version nxapi impersonates. Only an nxapi update
+        // helps, so `watch` retries rarely (OUTDATED_RETRY) instead of burning login attempts.
+        return { code: 'client_outdated', message: 'Nintendo no longer accepts the NSO app version used by nxapi (' + CoralStatus[err.status] + ')', fatal: false };
     }
     if (err instanceof RateLimitError) {
         return { code: 'rate_limited', message: 'Too many authentication attempts; waiting before trying again (' + err.key + ')', fatal: false };
@@ -431,6 +437,7 @@ async function cmdWatch(opts) {
 
     for (;;) {
         const ts = new Date().toISOString();
+        let outdated = false;
         try {
             if (!client) client = (await openCoral(storage)).nso;
             const list = await client.getFriendList();
@@ -442,6 +449,7 @@ async function cmdWatch(opts) {
             const { code, message, fatal } = classifyError(err);
             emit({ ok: false, error: code, message, ts });
             if (fatal) return finish(1);
+            outdated = code === 'client_outdated';
             failures++;
             if (err instanceof CoralErrorResponse &&
                 [CoralStatus.INVALID_TOKEN, CoralStatus.TOKEN_EXPIRED, CoralStatus.UNAUTHORISED].includes(err.status)) {
@@ -455,7 +463,8 @@ async function cmdWatch(opts) {
                 client = null;
             }
         }
-        const delay = failures ? Math.min(MAX_BACKOFF, interval * 2 ** Math.min(failures, 6)) : interval;
+        const delay = outdated ? OUTDATED_RETRY
+            : failures ? Math.min(MAX_BACKOFF, interval * 2 ** Math.min(failures, 6)) : interval;
         await new Promise(resolve => setTimeout(resolve, delay * 1000));
     }
 }
